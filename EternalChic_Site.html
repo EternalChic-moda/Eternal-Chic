@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eternal Chique 🦋 | Seu Sistema Privado</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+        :root { --rosa:#ff6b9b; --vinho:#9b2242; --branco:#fff; --fundo:#fdf4f7; }
+        body { background:var(--fundo); min-height:100vh; padding:20px; }
+        .container { max-width:900px; margin:0 auto; }
+        .cabecalho { text-align:center; padding:25px; background:linear-gradient(90deg, var(--vinho), var(--rosa)); border-radius:15px; color:white; margin-bottom:20px; }
+        .cabecalho span { font-size:45px; }
+        .login-box { background:white; padding:30px; border-radius:15px; box-shadow:0 4px 15px rgba(155,34,66,0.15); max-width:400px; margin:50px auto; text-align:center; }
+        .login-box h2 { color:var(--vinho); margin-bottom:20px; }
+        input { width:100%; padding:12px; margin:8px 0; border:2px solid #f0d8e0; border-radius:8px; font-size:15px; }
+        input:focus { border-color:var(--vinho); outline:none; }
+        button { padding:12px 25px; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer; transition:0.2s; }
+        .btn-principal { background:var(--vinho); color:white; width:100%; margin-top:10px; }
+        .btn-principal:hover { background:#7a1a34; }
+        .btn-sair { background:#e74c3c; color:white; padding:8px 15px; font-size:14px; }
+        .area-principal { display:none; }
+        .topo { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+        .card { background:white; padding:20px; border-radius:12px; margin-bottom:15px; box-shadow:0 2px 8px rgba(0,0,0,0.05); border-left:4px solid var(--rosa); }
+        .card h3 { color:var(--vinho); margin-bottom:10px; }
+        .linha { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
+        .produto-card { display:flex; gap:12px; align-items:center; padding:12px; border-bottom:1px solid #f0d8e0; flex-wrap:wrap; }
+        .produto-foto { width:80px; height:80px; object-fit:cover; border-radius:8px; border:2px solid var(--rosa); background:#fdf4f7; }
+        .info { flex:1; min-width:200px; }
+        .nome { font-weight:bold; color:var(--vinho); font-size:17px; }
+        .custo { color:#666; font-size:14px; }
+        .venda { color:green; font-weight:bold; }
+        .opcional { font-size:12px; color:#999; font-weight:normal; }
+        .aviso { text-align:center; color:green; font-weight:bold; margin:10px 0; display:none; }
+        .sem-dados { text-align:center; padding:30px; color:#888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="cabecalho">
+            <span>🦋</span>
+            <h1>ETERNAL CHIQUE</h1>
+            <p>Sistema Exclusivo e Privado</p>
+        </div>
+
+        <!-- TELA DE LOGIN -->
+        <div class="login-box" id="telaLogin">
+            <h2>Acesse seu Espaço</h2>
+            <input type="email" id="email" placeholder="Seu e-mail">
+            <input type="password" id="senha" placeholder="Sua senha">
+            <button class="btn-principal" onclick="entrar()">🔐 Entrar</button>
+            <p style="margin-top:15px; font-size:14px;">Primeiro acesso? Crie sua conta abaixo:</p>
+            <button style="background:var(--rosa); color:white;" onclick="criarConta()">✨ Criar Minha Conta</button>
+        </div>
+
+        <!-- ÁREA PRIVADA DO SITE -->
+        <div class="area-principal" id="="areaPrivada">
+            <div class="topo">
+                <h2 style="color:var(--vinho);">Suas Peças 🛍️</h2>
+                <button class="btn-sair" onclick="sair()">Sair</button>
+            </div>
+
+            <div class="aviso" id="aviso">✅ Salvo na nuvem com sucesso!</div>
+
+            <div class="card">
+                <h3>➕ Adicionar Nova Peça</h3>
+                <input type="text" id="nomePeca" placeholder="Nome da roupa/peça *" required>
+                <div class="linha">
+                    <input type="number" id="valorCusto" placeholder="Valor que paguei R$ <span class='opcional'>(opcional)</span>" step="0.01">
+                    <input type="number" id="valorVenda" placeholder="Valor de venda R$ *" step="0.01" required>
+                </div>
+                <input type="file" id="fotoPeca" accept="image/*">
+                <button class="btn-principal" onclick="cadastrarPeca()">💾 Salvar na Nuvem</button>
+            </div>
+
+            <h3 style="color:var(--vinho); margin:15px 0;">📋 Minhas Peças</h3>
+            <div id="listaPecas"></div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURAÇÃO DA NUVEM (segura e só sua)
+        const firebaseConfig = <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyAEvDBy7YXyLUTpE5XgxbvFjgA9ieufUDc",
+    authDomain: "eternal-chic.firebaseapp.com",
+    projectId: "eternal-chic",
+    storageBucket: "eternal-chic.firebasestorage.app",
+    messagingSenderId: "994829203405",
+    appId: "1:994829203405:web:0a3509ddb04b9f6ce03684"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+</script>
+        // INICIA A NUVEM
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        let usuarioAtual = null;
+
+        // VERIFICA SE JÁ ESTÁ LOGADO
+        auth.onAuthStateChanged(usuario => {
+            if(usuario) {
+                usuarioAtual = usuario;
+                document.getElementById('telaLogin').style.display = 'none';
+                document.getElementById('areaPrivada').style.display = 'block';
+                carregarPecas();
+            } else {
+                usuarioAtual = null;
+                document.getElementById('telaLogin').style.display = 'block';
+                document.getElementById('areaPrivada').style.display = 'none';
+            }
+        });
+
+        // FUNÇÕES DE ACESSO
+        async function criarConta() {
+            const email = document.getElementById('email').value.trim();
+            const senha = document.getElementById('senha').value;
+            if(!email || senha.length < 6) return alert('Coloque um e-mail válido e senha com pelo menos 6 dígitos!');
+            try {
+                await auth.createUserWithEmailAndPassword(email, senha);
+                alert('Conta criada com sucesso! Bem-vinda à Eternal Chique 🦋');
+            } catch(erro) { alert('Erro: ' + erro.message); }
+        }
+
+        async function entrar() {
+            const email = document.getElementById('email').value.trim();
+            const senha = document.getElementById('senha').value;
+            try {
+                await auth.signInWithEmailAndPassword(email, senha);
+            } catch(erro) { alert('Não entrou: ' + erro.message); }
+        }
+
+        function sair() {
+            auth.signOut();
+        }
+
+        // SALVAR PEÇAS NA NUVEM
+        async function cadastrarPeca() {
+            if(!usuarioAtual) return;
+            const nome = document.getElementById('nomePeca').value.trim();
+            const custo = document.getElementById('valorCusto').value || null;
+            const venda = document.getElementById('valorVenda').value;
+            const fotoArquivo = document.getElementById('fotoPeca').files[0];
+
+            if(!nome || !venda) return alert('Preencha o nome e o valor de venda!');
+
+            let fotoBase64 = null;
+            if(fotoArquivo) {
+                const leitor = new FileReader();
+                await new Promise(res => {
+                    leitor.onload = e => { fotoBase64 = e.target.result; res(); }
+                    leitor.readAsDataURL(fotoArquivo);
+                });
+            }
+
+            await db.collection('lojas').doc(usuarioAtual.uid).collection('pecas').add({
+                nome, custo, venda, foto: fotoBase64, data: new Date()
+            });
+
+            document.getElementById('nomePeca').value = '';
+            document.getElementById('valorCusto').value = '';
+            document.getElementById('valorVenda').value = '';
+            document.getElementById('fotoPeca').value = '';
+
+            const aviso = document.getElementById('aviso');
+            aviso.style.display = 'block';
+            setTimeout(() => aviso.style.display = 'none', 2500);
+            carregarPecas();
+        }
+
+        // CARREGAR PEÇAS DA NUVEM
+        async function carregarPecas() {
+            if(!usuarioAtual) return;
+            const lista = document.getElementById('listaPecas');
+            lista.innerHTML = '<div class="sem-dados">Carregando suas peças...</div>';
+
+            const snap = await db.collection('lojas').doc(usuarioAtual.uid).collection('pecas').orderBy('data', 'desc').get();
+            
+            if(snap.empty) {
+                lista.innerHTML = '<div class="sem-dados">Nenhuma peça cadastrada ainda 🦋 Comece a adicionar acima!</div>';
+                return;
+            }
+
+            lista.innerHTML = '';
+            snap.forEach(doc => {
+                const p = doc.data();
+                const div = document.createElement('div');
+                div.className = 'produto-card';
+                div.innerHTML = `
+                    <img src="${p.foto || 'https://via.placeholder.com/80?text=Sem+Foto'}" class="produto-foto" alt="${p.nome}">
+                    <div class="info">
+                        <div class="nome">${p.nome}</div>
+                        <div class="custo">Custo: ${p.custo ? R$ ${parseFloat(p.custo).toFixed(2)} : 'Não informado'}</div>
+                        <div class="venda">Vender por: R$ ${parseFloat(p.venda).toFixed(2)}</div>
+                    </div>
+                `;
+                lista.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
